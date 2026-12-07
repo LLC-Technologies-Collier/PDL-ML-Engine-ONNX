@@ -1,44 +1,75 @@
 # PDL::ML::Engine::ONNX
 
-ONNX Runtime C API (`onnxruntime_c_api.h`) bindings for [PDL](https://pdl.perl.org/), enabling cross-framework ML model inspection and session management from Perl.
+ONNX Runtime inference engine for PDL::ML.
 
 ## Prerequisites
 
-- Perl 5.10+
-- `PDL` (>= 2.080)
-- ONNX Runtime C library and headers (`onnxruntime_c_api.h`)
+- **Perl 5.16+**
+- **`PDL`** (>= 2.080)
+- **`Alien::ONNXRuntime`**
+
+### OS Package Quick-Start
+
+#### Debian / Ubuntu (`apt`)
+```bash
+sudo apt-get update
+sudo apt-get install -y perl cpanminus pdl pkg-config gcc g++ make libonnxruntime-dev libcrypt-dev libextutils-cppguess-perl
+```
+
+#### RHEL / Rocky Linux / Fedora (`dnf`)
+```bash
+sudo dnf install -y dnf-plugins-core epel-release
+sudo dnf config-manager --set-enabled crb 2>/dev/null || true
+sudo dnf install --enablerepo=epel -y perl perl-core perl-App-cpanminus perl-LWP-Protocol-https perl-PDL pkgconfig gcc gcc-c++ make
+```
+
+#### macOS (`brew`)
+Install Xcode Command Line Tools (`xcode-select --install`), then:
+```bash
+brew install perl cpanm onnxruntime pkg-config
+```
+
+#### Windows (`choco`)
+```cmd
+choco install strawberryperl
+```
 
 ## Installation
 
+### From CPAN
 ```bash
+cpanm PDL::ML::Engine::ONNX
+```
+
+### From Source
+From the `PDL/PDL-ML-Engine-ONNX/` directory:
+```bash
+cpanm --installdeps .
 perl Makefile.PL
 make
 make test
-make install
+sudo make install
 ```
+*(If the required native C/C++ library is not installed on the system, `Makefile.PL` exits cleanly with status 0 without generating a `Makefile` — standard CPAN Testers `NA` behavior.)*
 
-Or with `cpanm`:
-
-```bash
-cpanm .
-```
-
-## Quickstart
+## Usage
 
 ```perl
-use strict;
-use warnings;
-use PDL::ML::Engine::ONNX qw(onnx_version available_providers load_session);
-
-print 'ONNX Runtime: ', onnx_version(), "\n";
-print 'Providers: ', join(', ', available_providers()), "\n";
-
-my $sess    = load_session('model.onnx');
-my @inputs  = $sess->input_names();
-my @outputs = $sess->output_names();
+use PDL::ML::Engine::ONNX;
 ```
 
-## Examples & Documentation
+Run `perldoc PDL::ML::Engine::ONNX` for full API documentation and examples.
 
-- Runnable quickstart: [examples/quickstart.pl](examples/quickstart.pl) (`perl examples/quickstart.pl [model.onnx]`)
-- Full API documentation and tutorial: `perldoc PDL::ML::Engine::ONNX`
+## Documentation & Support
+
+- **Perldoc:** `perldoc PDL::ML::Engine::ONNX`
+- **MetaCPAN:** <https://metacpan.org/release/PDL-ML-Engine-ONNX>
+- **Issues:** <https://github.com/PDLPorters/PDL-ML-Engine-ONNX/issues>
+
+## License
+
+Copyright 2026 C.J. Collier and contributors.
+
+This library is free software; you can redistribute it and/or modify it under
+the same terms as Perl itself (the Artistic License 1.0 or the GNU General
+Public License version 1 or later).
