@@ -1,6 +1,6 @@
-FROM debian:sid
+FROM pdl-verify-alien-onnxruntime-sid
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y perl cpanminus pdl pkg-config gcc g++ make  libonnxruntime-dev\
+RUN apt-get update && apt-get install -y perl cpanminus pdl pkg-config gcc g++ make  libonnxruntime-dev libcrypt-dev libextutils-cppguess-perl\
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /src/PDL-ML-Engine-ONNX
 COPY PDL/PDL-ML-Engine-ONNX/ .
