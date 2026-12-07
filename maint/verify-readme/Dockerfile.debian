@@ -1,0 +1,9 @@
+FROM debian:sid
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y perl cpanminus pdl pkg-config gcc g++ make  libonnxruntime-dev\
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /src/PDL-ML-Engine-ONNX
+COPY PDL/PDL-ML-Engine-ONNX/ .
+RUN (cpanm --installdeps . || true) \
+ && perl Makefile.PL \
+ && (test ! -f Makefile || (make && make test && make install))
