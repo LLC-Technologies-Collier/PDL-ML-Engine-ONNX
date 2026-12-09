@@ -8,3 +8,4 @@ examples/quickstart.pl
 lib/PDL/ML/Engine/ONNX.pm
 lib/PDL/ML/Engine/ONNX.xs
 t/00-load.t
+t/02-compliance.t
