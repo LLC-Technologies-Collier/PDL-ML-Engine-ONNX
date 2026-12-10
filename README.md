@@ -50,7 +50,7 @@ make
 make test
 sudo make install
 ```
-*(If the required native C/C++ library is not installed on the system, `Makefile.PL` exits cleanly with status 0 without generating a `Makefile` — standard CPAN Testers `NA` behavior.)*
+*(If the required native C/C++ library is not installed on the system, `Makefile.PL` exits with status 0 without generating a `Makefile` — standard CPAN Testers `NA` behavior.)*
 
 ## Usage
 

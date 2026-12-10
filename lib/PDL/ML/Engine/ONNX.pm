@@ -219,7 +219,7 @@ Load an C<.onnx> model file into a C<PDL::ML::Engine::ONNX::Session>.
 
 =head1 TUTORIAL
 
-This tutorial adapts the ONNX Runtime C API quickstart to idiomatic Perl and
+This tutorial adapts the ONNX Runtime C API quickstart to Perl and
 L<PDL>: querying the runtime environment, checking available execution
 providers, and loading an C<.onnx> model session to inspect its input and
 output tensor names.
