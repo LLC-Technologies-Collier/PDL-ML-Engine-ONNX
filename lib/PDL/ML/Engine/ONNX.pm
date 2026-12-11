@@ -11,7 +11,7 @@ use PDL::Core;
 use PDL::Types;
 use PDL::Slices;
 
-our $VERSION = '0.016';
+our $VERSION = '0.017';
 
 our @EXPORT_OK = qw(
     onnx_version
