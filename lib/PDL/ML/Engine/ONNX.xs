@@ -182,7 +182,12 @@ CODE:
         }
     }
     if (use_coreml) {
-#if defined(ORT_API_VERSION) && ORT_API_VERSION >= 16
+        /* The string provider options for CoreML ("ModelFormat",
+           "MLComputeUnits", ...) and creating the CoreML EP through
+           SessionOptionsAppendExecutionProvider exist from ONNX Runtime 1.21
+           (ORT_API_VERSION 21); 1.20's coreml_provider_factory.h has only
+           the COREMLFlags API. Older versions use the flags path below. */
+#if defined(ORT_API_VERSION) && ORT_API_VERSION >= 21
         const char* default_keys[1] = { "ModelFormat" };
         const char* default_vals[1] = { "MLProgram" };
         const char** keys = default_keys;
