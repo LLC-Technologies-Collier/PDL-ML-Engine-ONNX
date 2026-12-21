@@ -21,10 +21,58 @@ our @EXPORT_OK = qw(
 
 XSLoader::load('PDL::ML::Engine::ONNX', $VERSION);
 
+my %COREML_OPT_MAP = (
+    model_format                         => 'ModelFormat',
+    compute_units                        => 'MLComputeUnits',
+    require_static_input_shapes          => 'RequireStaticInputShapes',
+    enable_on_subgraphs                  => 'EnableOnSubgraphs',
+    specialization_strategy              => 'SpecializationStrategy',
+    model_cache_directory                => 'ModelCacheDirectory',
+    allow_low_precision_accumulation_on_gpu => 'AllowLowPrecisionAccumulationOnGPU',
+);
+
+my %COREML_VALID_FORMAT = map { $_ => 1 } qw(MLProgram NeuralNetwork);
+my %COREML_VALID_UNITS  = map { $_ => 1 } qw(ALL CPUAndGPU CPUAndNeuralEngine CPUOnly);
+my %COREML_BOOL_OPTS    = map { $_ => 1 } qw(
+    require_static_input_shapes
+    enable_on_subgraphs
+    allow_low_precision_accumulation_on_gpu
+);
+
+sub _normalize_coreml_opts {
+    my ($raw) = @_;
+    my %out = ( ModelFormat => 'MLProgram' );
+    return \%out unless defined $raw;
+    croak 'coreml option must be a hashref' unless ref($raw) eq 'HASH';
+    for my $k (sort keys %{$raw}) {
+        my $ort_key = $COREML_OPT_MAP{$k};
+        croak "Unknown coreml option '$k'" unless defined $ort_key;
+        my $v = $raw->{$k};
+        croak "coreml option '$k' must be defined" unless defined $v;
+        if ($k eq 'model_format') {
+            croak "Invalid coreml model_format '$v' (expected MLProgram or NeuralNetwork)"
+                unless $COREML_VALID_FORMAT{$v};
+            $out{$ort_key} = $v;
+        } elsif ($k eq 'compute_units') {
+            croak "Invalid coreml compute_units '$v' (expected ALL, CPUAndGPU, CPUAndNeuralEngine, or CPUOnly)"
+                unless $COREML_VALID_UNITS{$v};
+            $out{$ort_key} = $v;
+        } elsif ($COREML_BOOL_OPTS{$k}) {
+            $out{$ort_key} = $v ? '1' : '0';
+        } else {
+            $out{$ort_key} = "$v";
+        }
+    }
+    return \%out;
+}
+
 sub load_session {
-    my ($path, $threads, $use_coreml) = @_;
+    my ($path, $threads, $use_coreml, $coreml_opts) = @_;
     croak 'load_session requires a model path' unless defined $path && length $path;
-    return PDL::ML::Engine::ONNX::Session::_xs_create($path, $threads // 0, $use_coreml ? 1 : 0);
+    my $norm_coreml = $use_coreml ? _normalize_coreml_opts($coreml_opts) : undef;
+    return PDL::ML::Engine::ONNX::Session::_xs_create(
+        $path, $threads // 0, $use_coreml ? 1 : 0, $norm_coreml,
+    );
 }
 
 my %ORT_TYPE_TO_PDL = (
@@ -100,13 +148,15 @@ sub load {
         croak "Device '$req' is not supported by PDL::ML::Engine::ONNX";
     }
 
-    my $threads = $opts{threads} // 0;
-    my $sess    = load_session($path, $threads, $use_coreml);
+    my $coreml_opts = exists $opts{coreml} ? _normalize_coreml_opts($opts{coreml}) : undef;
+    my $threads     = $opts{threads} // 0;
+    my $sess        = load_session($path, $threads, $use_coreml, $use_coreml ? $opts{coreml} : undef);
     return bless {
         _session => $sess,
         path     => $path,
         device   => $device,
         threads  => $threads,
+        ($use_coreml ? (coreml => $coreml_opts // _normalize_coreml_opts(undef)) : ()),
     }, $class;
 }
 
@@ -235,6 +285,33 @@ Load an C<.onnx> model file into a C<PDL::ML::Engine::ONNX::Session>.
 =for usage
 
     $sess = load_session($path);
+    $sess = load_session($path, $threads, $use_coreml, \%coreml_opts);
+
+=head2 load
+
+=for ref
+
+Load an C<.onnx> model file into a C<PDL::ML::Engine::ONNX> runner object.
+
+=for usage
+
+    my $eng = PDL::ML::Engine::ONNX->load(
+        $path,
+        device  => 'auto', # 'auto', 'cpu', 'cuda', 'coreml'
+        threads => 0,
+        coreml  => {
+            model_format  => 'MLProgram', # or 'NeuralNetwork'
+            compute_units => 'ALL',       # or 'CPUAndGPU', 'CPUAndNeuralEngine', 'CPUOnly'
+        },
+    );
+
+When CoreML is selected (or auto-selected on macOS), C<ModelFormat> defaults to
+C<MLProgram> (via C<SessionOptionsAppendExecutionProvider> on ONNX Runtime 1.16+
+or C<COREML_FLAG_CREATE_MLPROGRAM> on earlier builds) so dynamic-input C<MatMul>
+nodes run on CoreML rather than falling back to CPU. Optional keys accepted in
+C<coreml>: C<model_format>, C<compute_units>, C<require_static_input_shapes>,
+C<enable_on_subgraphs>, C<specialization_strategy>, C<model_cache_directory>,
+and C<allow_low_precision_accumulation_on_gpu>.
 
 =head1 TUTORIAL
 
