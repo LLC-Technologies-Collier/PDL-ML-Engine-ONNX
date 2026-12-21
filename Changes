@@ -1,5 +1,9 @@
 Revision history for PDL-ML-Engine-ONNX
 
+0.018  2026-12-21
+        - Add run_dlpack() for zero-copy DLPack ndarray interchange.
+        - Default CoreML EP to MLProgram model format (PR #6 by goosh-gh and generic SessionOptionsAppendExecutionProvider on ORT >= 16) and expose validated coreml options in load()/load_session() (issue #5).
+
 0.017  2026-12-11
         - Trim filler wording in documentation.
 
