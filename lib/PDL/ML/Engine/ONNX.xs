@@ -183,7 +183,17 @@ CODE:
     }
     if (use_coreml) {
 #ifdef PDL_ORT_HAS_COREML
-        OrtStatus* cst = OrtSessionOptionsAppendExecutionProvider_CoreML(opts, 0);
+        /* Request the ML Program model format. With flags 0 (the legacy
+           NeuralNetwork format) the CoreML EP rejects, for example, a MatMul
+           whose B input is not a constant initializer, and those nodes
+           silently run on the CPU EP instead. The flag exists from ONNX
+           Runtime 1.18 (ORT_API_VERSION 18). */
+#if ORT_API_VERSION >= 18
+        uint32_t coreml_flags = COREML_FLAG_CREATE_MLPROGRAM;
+#else
+        uint32_t coreml_flags = 0;
+#endif
+        OrtStatus* cst = OrtSessionOptionsAppendExecutionProvider_CoreML(opts, coreml_flags);
         if (cst != NULL) {
             g_ort->ReleaseSessionOptions(opts);
             check_ort(cst, "AppendExecutionProvider_CoreML");
