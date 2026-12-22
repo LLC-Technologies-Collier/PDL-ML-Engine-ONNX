@@ -19,6 +19,38 @@ our @EXPORT_OK = qw(
     load_session
 );
 
+BEGIN {
+    if ($^O eq 'MSWin32') {
+        # Windows 11 ships an older inbox C:\Windows\System32\onnxruntime.dll
+        # (e.g. 1.17.1) which precedes PATH in the default DLL search order.
+        # Preload the Alien::libonnxruntime DLL by full path before XSLoader
+        # so ONNX.xs.dll binds to the matching runtime instead of System32.
+        if (eval { require Alien::libonnxruntime; require DynaLoader; require File::Spec; 1 }) {
+            my @candidates;
+            my $libs = Alien::libonnxruntime->libs // '';
+            for my $dir ($libs =~ /-L(\S+)/g) {
+                $dir =~ s/\A"(.*)"\z/$1/;
+                push @candidates,
+                    File::Spec->catfile($dir, 'onnxruntime.dll'),
+                    File::Spec->catfile($dir, File::Spec->updir, 'bin', 'onnxruntime.dll');
+            }
+            if (Alien::libonnxruntime->can('dist_dir')) {
+                my $dd = eval { Alien::libonnxruntime->dist_dir };
+                if (defined $dd && -d $dd) {
+                    push @candidates,
+                        File::Spec->catfile($dd, 'dynamic', 'onnxruntime.dll'),
+                        File::Spec->catfile($dd, 'bin', 'onnxruntime.dll'),
+                        File::Spec->catfile($dd, 'lib', 'onnxruntime.dll');
+                }
+            }
+            for my $dll (@candidates) {
+                next unless defined $dll && -f $dll;
+                last if DynaLoader::dl_load_file($dll);
+            }
+        }
+    }
+}
+
 XSLoader::load('PDL::ML::Engine::ONNX', $VERSION);
 
 my %COREML_OPT_MAP = (

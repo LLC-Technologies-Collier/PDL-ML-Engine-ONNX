@@ -6,6 +6,11 @@
 #include "pdl.h"
 #include "pdlcore.h"
 
+#if defined(_WIN32) && defined(__MINGW32__)
+#  ifndef _Frees_ptr_opt_
+#    define _Frees_ptr_opt_
+#  endif
+#endif
 #include <onnxruntime_c_api.h>
 #if defined(__has_include)
 #  if __has_include(<coreml_provider_factory.h>)
@@ -257,7 +262,20 @@ CODE:
 #endif
     }
     OrtSession* sess = NULL;
+#ifdef _WIN32
+    int wlen = MultiByteToWideChar(CP_UTF8, 0, model_path, -1, NULL, 0);
+    if (wlen <= 0) {
+        g_ort->ReleaseSessionOptions(opts);
+        croak("PDL::ML::Engine::ONNX: invalid UTF-8 model path");
+    }
+    wchar_t* wpath = NULL;
+    Newx(wpath, (size_t)wlen, wchar_t);
+    MultiByteToWideChar(CP_UTF8, 0, model_path, -1, wpath, wlen);
+    OrtStatus* st = g_ort->CreateSession(g_env, wpath, opts, &sess);
+    Safefree(wpath);
+#else
     OrtStatus* st = g_ort->CreateSession(g_env, model_path, opts, &sess);
+#endif
     g_ort->ReleaseSessionOptions(opts);
     check_ort(st, "CreateSession");
 
