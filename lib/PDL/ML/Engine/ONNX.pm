@@ -306,12 +306,13 @@ Load an C<.onnx> model file into a C<PDL::ML::Engine::ONNX> runner object.
     );
 
 When CoreML is selected (or auto-selected on macOS), C<ModelFormat> defaults to
-C<MLProgram> (via C<SessionOptionsAppendExecutionProvider> on ONNX Runtime 1.16+
-or C<COREML_FLAG_CREATE_MLPROGRAM> on earlier builds) so dynamic-input C<MatMul>
+C<MLProgram> (via C<SessionOptionsAppendExecutionProvider> on ONNX Runtime 1.21+
+or C<COREML_FLAG_CREATE_MLPROGRAM> on 1.18 to 1.20) so dynamic-input C<MatMul>
 nodes run on CoreML rather than falling back to CPU. Optional keys accepted in
 C<coreml>: C<model_format>, C<compute_units>, C<require_static_input_shapes>,
 C<enable_on_subgraphs>, C<specialization_strategy>, C<model_cache_directory>,
-and C<allow_low_precision_accumulation_on_gpu>.
+and C<allow_low_precision_accumulation_on_gpu>. These options are passed to
+ONNX Runtime only on 1.21 and later; on older versions they are not used.
 
 =head1 TUTORIAL
 
