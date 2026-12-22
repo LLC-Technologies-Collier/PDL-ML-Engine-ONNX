@@ -319,7 +319,7 @@ ONNX Runtime only on 1.21 and later; on older versions they are not used.
 This tutorial adapts the ONNX Runtime C API quickstart to Perl and
 L<PDL>: querying the runtime environment, checking available execution
 providers, and loading an C<.onnx> model session to inspect its input and
-output tensor names.
+output ndarray names.
 
 =head2 1. Inspect the ONNX Runtime Environment
 
@@ -339,7 +339,7 @@ output tensor names.
 =head2 2. Load a Model Session and Inspect Graph Signatures
 
 Use C<load_session> to open any exported C<.onnx> model (from PyTorch,
-TensorFlow, scikit-learn, or XGBoost) and query its input and output tensor
+TensorFlow, scikit-learn, or XGBoost) and query its input and output ndarray
 names:
 
     my $model_path = 'model.onnx';
