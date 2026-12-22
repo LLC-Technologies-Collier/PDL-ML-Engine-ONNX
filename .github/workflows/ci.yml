@@ -23,8 +23,20 @@ jobs:
             coverage: true
           - perl-version: '5.40'
             os: macos-latest
+          - perl-version: '5.40'
+            os: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Windows ONNX Runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\opt\downloads | Out-Null
+          curl.exe -4 -fSL -o C:\opt\downloads\ort.zip "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip"
+          tar.exe -xf C:\opt\downloads\ort.zip -C C:\opt
+          Move-Item C:\opt\onnxruntime-win-x64-* C:\opt\ort
+          "ONNXRUNTIME_ROOT=C:/opt/ort" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "C:\opt\ort\lib" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: 'ci-dist: target-setup-perl'
         uses: PDLPorters/devops/github-actions/ci-dist@master
         with:
