@@ -55,4 +55,4 @@ jobs:
         run: |
           docker run --rm -v "${{ github.workspace }}:C:\src" -w C:\src `
             cjacgoog/pdl-ml-ci-windows:5.42-pdl `
-            powershell -NoProfile -Command "cpanm --installdeps .; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; perl Makefile.PL; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; gmake; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; gmake test; exit `$LASTEXITCODE"
+            powershell -NoProfile -Command "cpanm Alien::libonnxruntime; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; cpanm --installdeps .; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; perl Makefile.PL; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; gmake; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; gmake test; exit `$LASTEXITCODE"
