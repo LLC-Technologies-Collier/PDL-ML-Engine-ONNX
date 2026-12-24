@@ -1,6 +1,6 @@
 Revision history for PDL-ML-Engine-ONNX
 
-{{$NEXT}}
+0.018  2026-12-24
     - ci(windows): install Alien::libonnxruntime configure dep before cpanm --installdeps
     - ci(windows): run windows-ci in cjacgoog/pdl-ml-ci-windows:5.42-pdl
     - ci(win32): use cached Strawberry Perl 5.42.3.2 PDL edition
