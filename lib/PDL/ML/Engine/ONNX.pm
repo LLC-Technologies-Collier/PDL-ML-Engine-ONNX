@@ -98,13 +98,17 @@ sub _normalize_coreml_opts {
     return \%out;
 }
 
+my %DEVICE_USED;
+
 sub load_session {
     my ($path, $threads, $use_coreml, $coreml_opts) = @_;
     croak 'load_session requires a model path' unless defined $path && length $path;
     my $norm_coreml = $use_coreml ? _normalize_coreml_opts($coreml_opts) : undef;
-    return PDL::ML::Engine::ONNX::Session::_xs_create(
+    my $sess = PDL::ML::Engine::ONNX::Session::_xs_create(
         $path, $threads // 0, $use_coreml ? 1 : 0, $norm_coreml,
     );
+    $DEVICE_USED{$$sess} = $use_coreml ? undef : 'cpu';
+    return $sess;
 }
 
 my %ORT_TYPE_TO_PDL = (
@@ -194,6 +198,12 @@ sub load {
 
 sub device { return $_[0]->{device}; }
 
+sub device_used {
+    my ($self) = @_;
+    return undef unless defined $self->{_session};
+    return $self->{_session}->device_used;
+}
+
 sub run_dlpack {
     my ($self, $in_capsules, $out_specs) = @_;
     croak 'in_capsules hashref required' unless ref($in_capsules) eq 'HASH';
@@ -256,6 +266,20 @@ sub predict {
 
 sub CLONE_SKIP { 1 }
 sub PDL::ML::Engine::ONNX::Session::CLONE_SKIP { 1 }
+
+sub PDL::ML::Engine::ONNX::Session::device_used {
+    my ($self) = @_;
+    return undef unless defined $$self && $$self;
+    return $DEVICE_USED{$$self};
+}
+
+sub PDL::ML::Engine::ONNX::Session::DESTROY {
+    my ($self) = @_;
+    local ($@, $!);
+    delete $DEVICE_USED{$$self} if defined $$self && $$self;
+    $self->_xs_destroy();
+    return;
+}
 
 1;
 
@@ -481,6 +505,23 @@ Return the name of the device that was chosen when the model was loaded.
     my $device = $eng->device;
 
 C<cpu>, C<cuda:0>, or C<coreml:0>. See L</load> about C<cuda:0>.
+
+=head2 device_used
+
+=for ref
+
+Return the execution device actually used by the session, or C<undef> if
+unknown.
+
+=for usage
+
+    my $used = $eng->device_used;
+    my $used = $sess->device_used;
+
+Available on both C<PDL::ML::Engine::ONNX> and
+C<PDL::ML::Engine::ONNX::Session> objects. Returns C<cpu> for CPU sessions,
+and C<undef> for CoreML sessions (where ONNX Runtime does not expose node
+placement programmatically) or before session initialization.
 
 =head2 available_devices
 

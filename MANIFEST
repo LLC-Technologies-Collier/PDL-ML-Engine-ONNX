@@ -8,4 +8,5 @@ examples/quickstart.pl
 lib/PDL/ML/Engine/ONNX.pm
 lib/PDL/ML/Engine/ONNX.xs
 t/02-compliance.t
+t/03-device-used.t
 t/pdldoc.t
