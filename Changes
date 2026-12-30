@@ -1,6 +1,9 @@
 Revision history for PDL-ML-Engine-ONNX
 
 {{$NEXT}}
+
+0.019  2026-12-30
+    - Add device => 'ane' (defaulting CoreML compute_units => 'CPUAndNeuralEngine') and default threads => 1 when CoreML is enabled.
     - Add device_used() to PDL::ML::Engine::ONNX and PDL::ML::Engine::ONNX::Session (RFC #4).
     - Call pdldoc_add in Makefile.PL, so that installing the distribution adds its functions to pdldoc.
     - Document every public function under FUNCTIONS or METHODS with a =for ref line, so that pdldoc lists it, and test this in t/pdldoc.t.
