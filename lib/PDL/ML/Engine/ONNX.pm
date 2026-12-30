@@ -144,8 +144,8 @@ sub integer_type    { return PDL::longlong(); }
 sub available_devices {
     my %provs = map { $_ => 1 } available_providers();
     my @devs;
-    push @devs, 'cuda'   if $provs{CUDAExecutionProvider};
-    push @devs, 'coreml' if $provs{CoreMLExecutionProvider};
+    push @devs, 'cuda'          if $provs{CUDAExecutionProvider};
+    push @devs, 'coreml', 'ane' if $provs{CoreMLExecutionProvider};
     push @devs, 'cpu';
     return @devs;
 }
@@ -157,7 +157,7 @@ sub load {
 
     my %avail  = map { $_ => 1 } $class->available_devices;
     my $req    = $opts{device} // 'auto';
-    my ($device, $use_coreml) = ('cpu', 0);
+    my ($device, $use_coreml, $ane_mode) = ('cpu', 0, 0);
     if ($req eq 'auto') {
         if ($avail{cuda}) {
             $device = 'cuda:0';
@@ -174,6 +174,13 @@ sub load {
         croak "Device '$req' is not available in this ONNX Runtime build"
             unless $avail{cuda} && $ord == 0;
         $device = "cuda:$ord";
+    } elsif ($req =~ /\Aane(?::([0-9]+))?\z/) {
+        my $ord = $1 // 0;
+        croak "Device '$req' is not available in this ONNX Runtime build"
+            unless $avail{coreml} && $ord == 0;
+        $device     = "ane:$ord";
+        $use_coreml = 1;
+        $ane_mode   = 1;
     } elsif ($req =~ /\A(?:coreml|metal|mps)(?::([0-9]+))?\z/) {
         my $ord = $1 // 0;
         croak "Device '$req' is not available in this ONNX Runtime build"
@@ -184,9 +191,16 @@ sub load {
         croak "Device '$req' is not supported by PDL::ML::Engine::ONNX";
     }
 
-    my $coreml_opts = exists $opts{coreml} ? _normalize_coreml_opts($opts{coreml}) : undef;
-    my $threads     = $opts{threads} // 0;
-    my $sess        = load_session($path, $threads, $use_coreml, $use_coreml ? $opts{coreml} : undef);
+    my $raw_coreml = $opts{coreml};
+    if ($ane_mode) {
+        $raw_coreml = {
+            compute_units => 'CPUAndNeuralEngine',
+            (ref($raw_coreml) eq 'HASH' ? %{$raw_coreml} : ()),
+        };
+    }
+    my $coreml_opts = defined $raw_coreml ? _normalize_coreml_opts($raw_coreml) : undef;
+    my $threads     = exists $opts{threads} ? $opts{threads} : ($use_coreml ? 1 : 0);
+    my $sess        = load_session($path, $threads, $use_coreml, $use_coreml ? $raw_coreml : undef);
     return bless {
         _session => $sess,
         path     => $path,
